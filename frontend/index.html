@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Turismo GeoRedis - TP3</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; background: #e9ecef; }
+        .seccion { background: white; padding: 20px; border-radius: 10px; margin-bottom: 20px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); }
+        input, select { margin: 5px; padding: 8px; }
+        button { padding: 10px 15px; cursor: pointer; background: #007bff; color: white; border: none; border-radius: 5px; }
+        .item-resultado { border-bottom: 1px solid #eee; padding: 10px; display: flex; justify-content: space-between; }
+    </style>
+</head>
+<body>
+    <h1>API Turismo - Concepción del Uruguay</h1>
+
+    <div class="seccion">
+        <h3>1. Agregar Nuevo Punto de Interés</h3>
+        <input id="new_nombre" placeholder="Nombre (Ej: UADER)">
+        <select id="new_grupo">
+            <option value="cervecerias">Cervecerías</option>
+            <option value="universidades">Universidades</option>
+            <option value="farmacias">Farmacias</option>
+            <option value="emergencias">Centro Emergencias</option>
+            <option value="supermercados">Supermercados</option>
+        </select>
+        <input id="new_lat" placeholder="Latitud" value="-32.48">
+        <input id="new_lng" placeholder="Longitud" value="-58.23">
+        <button onclick="agregarLugar()">Guardar en Redis</button>
+    </div>
+
+    <div class="seccion">
+        <h3>2. Ubicación del Usuario y Búsqueda (5km)</h3>
+        Lat: <input id="u_lat" value="-32.484"> 
+        Lng: <input id="u_lng" value="-58.235">
+        <select id="grupo_busqueda">
+            <option value="cervecerias">Cervecerías</option>
+            <option value="universidades">Universidades</option>
+            <option value="farmacias">Farmacias</option>
+            <option value="emergencias">Emergencias</option>
+            <option value="supermercados">Supermercados</option>
+        </select>
+        <button onclick="buscar()">Buscar Cercanos</button>
+        <div id="resultados"></div>
+    </div>
+
+    <script>
+        // Función para Punto 2
+        function agregarLugar() {
+            const data = {
+                nombre: document.getElementById('new_nombre').value,
+                grupo: document.getElementById('new_grupo').value,
+                lat: parseFloat(document.getElementById('new_lat').value),
+                lng: parseFloat(document.getElementById('new_lng').value)
+            };
+            fetch('http://localhost:5000/agregar', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify(data)
+            }).then(() => alert("Lugar Guardado"));
+        }
+
+        // Función para Punto 3
+        function buscar() {
+            const grupo = document.getElementById('grupo_busqueda').value;
+            const lat = document.getElementById('u_lat').value;
+            const lng = document.getElementById('u_lng').value;
+
+            fetch(`http://localhost:5000/cerca?grupo=${grupo}&lat=${lat}&lng=${lng}`)
+                .then(res => res.json())
+                .then(data => {
+                    let html = '<h4>Resultados:</h4>';
+                    data.forEach(l => {
+                        html += `
+                        <div class="item-resultado">
+                            <span>${l.nombre} (a ${l.distancia.toFixed(2)} km)</span>
+                            <button onclick="verDistancia('${l.nombre}', '${grupo}')">Calcular Exacto</button>
+                        </div>`;
+                    });
+                    document.getElementById('resultados').innerHTML = html;
+                });
+        }
+
+        // Función para Punto 4
+        function verDistancia(nombre, grupo) {
+            const lat = document.getElementById('u_lat').value;
+            const lng = document.getElementById('u_lng').value;
+            fetch(`http://localhost:5000/distancia_exacta?grupo=${grupo}&nombre=${nombre}&lat=${lat}&lng=${lng}`)
+                .then(res => res.json())
+                .then(data => alert(`La distancia exacta a ${nombre} es: ${data.distancia} km`));
+        }
+    </script>
+</body>
+</html>

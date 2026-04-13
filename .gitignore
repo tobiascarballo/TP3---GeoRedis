@@ -1,0 +1,12 @@
+#entornos virtuales
+env/
+vennv/
+.env
+
+#python cache
+**/__pycache__/
+*.pyc
+
+#docker logs y otros
+.dockerignore
+.vscode/
